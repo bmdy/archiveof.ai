@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A geometric derivation of entry-wise cautious weight decay as the Euclidean projection of the weight matrix onto an update-induced polyhedral cone.">
+  <title>Entry-wise Cautious Weight Decay as Euclidean Projection onto a Polyhedral Cone</title>
+  <script>
+    window.MathJax = {  
+      tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], macros: {
+        argmin: '\\mathop{\\mathrm{argmin}}\\limits'
+      }},
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    :root {
+      --bg: #f7f8fa; --paper: #fff; --ink: #20242b; --muted: #667085;
+      --line: #e6e8ec; --accent: #315efb; --accent-soft: #eef2ff;
+      --green: #16845b; --green-soft: #eaf7f1;
+      --shadow: 0 12px 40px rgba(25, 35, 55, .06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font: 16px/1.8 -apple-system, BlinkMacSystemFont, "Segoe UI",
+            "Helvetica Neue", Arial, sans-serif;
+    }
+    .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    width: 100%;
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+
+      .topbar-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 30px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+    }
+
+    .page {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 28px 0px;
+    }
+
+    .logo a { font-weight: 800; color: var(--ink); text-decoration: none; }
+    .logo .dot { color: var(--accent); }
+    article { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 58px 72px; }
+    .eyebrow { color: var(--accent); font-size: 12px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    .meta { color: #8a909b; font-size: 13px; border-bottom: 1px solid var(--line); padding-bottom: 25px; }
+    h2 { font-size: 25px; line-height: 1.35; letter-spacing: -.02em; margin: 52px 0 18px; }
+    h3 { font-size: 18px; margin: 30px 0 10px; }
+    p { margin: 14px 0; }
+    ul, ol { padding-left: 1.35em; }
+    li { margin: 7px 0; }
+    .lead { font-size: 18px; color: #343a46; }
+    .callout { background: var(--accent-soft); border-left: 4px solid var(--accent); padding: 18px 22px; border-radius: 8px; margin: 25px 0; }
+    .result { background: var(--green-soft); border: 1px solid #cdebdc; border-radius: 12px; padding: 20px 24px; margin: 26px 0; }
+    .result strong {color: var(--green);}
+    
+    .equation { overflow-x: auto; padding: 10px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 20px 0; font-size: 14px; }
+    th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 11px 12px; vertical-align: top; }
+    th { background: #f8f9fb; font-weight: 650; }
+    .figure { background: #fbfcfe; border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin: 22px 0; }
+    .figure svg { width: 100%; height: auto; display: block; }
+    .caption { text-align: center; color: var(--muted); font-size: 13px; margin-top: 10px; }
+    .footer { border-top: 1px solid var(--line); margin-top: 55px; padding-top: 22px; color: var(--muted); font-size: 13px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    @media (max-width: 700px) {
+      .page { padding: 12px 10px 40px; }
+      article { padding: 32px 22px; border-radius: 12px; }
+      h2 { margin-top: 40px; }
+    }
+
+  h1 {
+    max-width: 740px;
+    font-size: clamp(30px, 4.5vw, 36.5px);
+    font-weight: 750;
+    line-height: 1.25;
+    letter-spacing: -0.04em;
+    color: #20242b;
+    margin: 18px 0 39px;
+  }
+
+  .subtitle {
+  max-width: 700px;
+  color: #454b56;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: 0;
+  margin: 0 0 32px;
+}
+@media (max-width: 700px) {
+  h1 {
+    font-size: 30px;
+    line-height: 1.25;
+    margin-bottom: 20px;
+  }
+
+  .subtitle {
+    font-size: 14.5px;
+    line-height: 1.8;
+  }
+}
+/* ===== 文末区：引用 + 返回导航 ===== */
+.closing{margin-top:3em;padding-top:2em;border-top:1px solid var(--border)}
+.ack{background:var(--code-bg);border:1px solid var(--border);
+  border-radius:12px;padding:20px 24px;margin-top:2em;font-size:0.92em}
+.ack h3{margin-top:0}
+.ack code{font-family:'JetBrains Mono',monospace;font-size:0.85em;
+  background:var(--paper);padding:1px 5px;border-radius:4px}
+
+/* 返回导航：playbook 式的收束 */
+.end-nav{max-width:760px;margin:44px auto 0;padding:20px 24px;
+  border-top:1px solid var(--border);display:flex;
+  justify-content:center}
+.back-link{display:inline-flex;align-items:center;gap:8px;
+  font-weight:500;font-size:0.95em;color:var(--accent)}
+.back-link:hover{text-decoration:none;color:#a34a20}
+
+.next-hint{color:var(--muted);font-size:0.88em;font-style:italic;
+  font-family:'Newsreader',Georgia,serif}
+
+/* ===== 页脚（与首页一致） ===== */
+.site-footer{border-top:1px solid var(--border);
+  max-width:760px;margin:0 auto;padding:26px 24px 36px;
+  transform:translateX(-5px);
+  font-size:0.84em;color:var(--muted);
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.site-footer a{color:var(--muted)}
+.site-footer a:hover{color:var(--brand)}
+
+/* ===== 回到顶部 ===== */
+.totop{position:fixed;right:max(24px,calc(50vw - 356px));bottom:33px;
+  width:40px;height:40px;border-radius:10px;background:var(--card);right: max(24px, calc(50vw - 382px));
+  border:1px solid var(--border);color:var(--muted);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.16em;box-shadow:0 2px 8px rgba(0,0,0,.06);opacity:0;
+  pointer-events:none;transition:opacity .2s;cursor:pointer}
+.totop.show{opacity:1;pointer-events:auto}
+
+
+/* 页脚翻页导航：760px 居中容器 + 内部左右分布 */
+.end-nav {
+  max-width: 760px;
+  margin: 0px auto 0;
+  padding: 20px 24px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;  /* 容器内贴边分布 */
+  align-items: center;
+  font-size: 0.95em;
+}
+.next-link.is-disabled,
+.prev-link.is-disabled {
+  color: var(--accent);
+  cursor: default;
+  pointer-events: none;        /* 彻底屏蔽所有鼠标交互 */
+}
+
+.prev-link, .next-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+}
+.prev-link:hover, .next-link:hover {
+  text-decoration: underline;
+}
+
+/* Back to Home：沿用原有样式 */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  font-size: 0.95em;
+  color: var(--accent);
+}
+.back-link:hover { text-decoration: none; color: #0466f8; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="logo"><a href="/">ArchiveOf<span class="dot">.ai</span></a></div>
+      <nav>
+      </nav>
+    </div>
+  </div>
+
+<div class="page">
+<article>  
+    <h1>Entry-wise Cautious Weight Decay as Euclidean Projection onto a Polyhedral Cone</h1>
+  
+    <p class="subtitle">
+    In this post, we show that standard entry-wise cautious weight decay admits an equivalent formulation
+    as a Euclidean projection onto a polyhedral cone induced by the optimizer's update direction. This establishes
+    that the cone-projection viewpoint, originally developed to derive spectral-aware cautious weight decay for Muon,
+    extends beyond matrix spectral geometry. More broadly, it suggests a principled approach to designing new
+    cautious weight decay methods: characterize admissible decay directions through the optimizer's update geometry
+    and obtain the resulting cautious decay through projection onto the corresponding cone.
+    </p>
+
+  </header>
+  
+
+  <h2>1. Introduction</h2>
+
+  <p>In the <a href="https://archiveof.ai/posts/muon_weight_decay">previous post</a>, we derived a spectral-aware
+  cautious weight decay for Muon by formulating the problem as a <em>Euclidean projection onto the polar
+  factor cone</em>. The key idea is to characterize the set of decay matrices compatible with the geometry of
+  Muon's spectral update as a closed convex cone, and then obtain the cautious decay matrix by projecting
+  the weight matrix onto this cone.</p>
+
+  <p>This geometric formulation provides a clean derivation of spectral-aware cautious weight decay. It raises a
+    natural question: Is this cone-projection viewpoint specific to the matrix geometry of Muon, or can
+      it also explain other forms of cautious weight decay? <i>In particular, can the standard entry-wise cautious
+      weight decay<sup><a href="#ref-chen2026">[1]</a></sup> be derived in the same way—as a Euclidean projection onto a suitably defined convex cone?</i></p>
+
+  In this post, we show that the answer is <em>yes</em>.
+  <div class="callout">
+    <strong>Geometric Characterization of Entry-wise Cautious Weight Decay</strong>
+    <p>The standard entry-wise cautious weight decay is exactly the Euclidean
+    projection of the weight vector (or weight matrix) onto a closed convex polyhedral cone induced by the optimizer's
+    update direction.</p>
+  </div>
+
+  <h2>2. Entry-wise Cautious Weight Decay: A Recap</h2>
+
+<p>Let \(w_t\in\mathbb{R}^n\) denote the weight vector, and let \(u_t\in\mathbb{R}^n\) be the update direction produced
+  by the optimizer. A standard decoupled weight decay update takes the following form<sup><a href="#ref-loshchilov2019">[2]</a></sup></p>
+  \[
+    w_{t+1}=w_t-\eta_t\left(u_t+\lambda w_t\right),
+  \]
+<p>where \(\eta_t>0\) is the learning rate and \(\lambda\geq0\) is the weight decay coefficient. The optimizer
+  contributes the parameter displacement \(-\eta_t u_t\), while weight decay contributes \(-\eta_t\lambda w_t\).</p>
+
+<p>These two displacements may conflict at individual coordinates. Specifically, the two displacements are aligned
+  at coordinate \(i\) when \(u_{t,i}\hspace{0.2mm}w_{t,i}\geq 0\). When their signs are not aligned, i.e.,
+  \(u_{t,i}\hspace{0.2mm}w_{t,i} < 0\), the corresponding entry of the weight-decay-induced displacement
+  counteracts that of the optimizer-induced displacement, thereby hindering the optimization process.
+  Standard Cautious Weight Decay (CWD) addresses this coordinate-wise conflict by applying weight decay
+  only to entries whose signs are aligned with those of the optimizer's update direction. Its update
+  rule is given by</p>
+  \[
+    w_{t+1}
+    =
+    w_t-\eta_t\left(
+    u_t+\lambda\,
+    \mathbb{I}(u_t\odot w_t\geq0)\odot w_t
+    \right),
+  \]
+<p>where \(\odot\) denotes the element-wise product, and \(\mathbb{I}(\cdot)\) denotes the element-wise
+  indicator function.</p>
+
+<p>We can also directly characterize CWD in terms of the decay component it retains</p>
+  \[
+    d_t^{\mathrm{CWD}}
+    =
+    \mathbb{I}(u_t\odot w_t\geq0)\odot w_t.
+  \]
+<p>The retention rule of CWD is usually interpreted as a simple sign-based masking scheme. We next show that it can
+  also be understood as a Euclidean projection onto a closed convex polyhedral cone, uncovering the geometric roots of
+  this rule.</p>
+
+  <h2>3. An Update-Direction-Induced Polyhedral Cone</h2>
+
+  <p>Given the optimizer's update direction \(u_t\in\mathbb{R}^n\) at the current step, we define the set of all
+  coordinate-wise compatible decay directions as
+  \[
+  \mathcal{C}_{u_t}
+  =
+  \left\{
+  d\in\mathbb{R}^n
+  \;\middle|\;
+  u_t\odot d\geq 0
+  \right\}.
+  \]
+  The set \(\mathcal{C}_{u_t}\) is defined by finitely many linear inequalities, one for each coordinate
+\[
+u_{t,i}\hspace{0.2mm}d_i\geq 0,\quad\, i=1,\ldots,n.
+\]
+It is therefore a <em>polyhedral set</em>. By construction, any decay direction \(d\in\mathcal{C}_{u_t}\)
+does not counteract the optimizer's update direction at any individual coordinate.</p>
+
+<p>We next show that \(\mathcal{C}_{u_t}\) is not merely a polyhedral set, but also a <em>convex cone</em>. 
+By definition of convex cone<sup><a href="#ref-boyd2004">[3]</a></sup>, it suffices to show that any nonnegative
+linear combination of two elements in \(\mathcal{C}_{u_t}\) remains in the set. Specifically, for any
+\(d_1,d_2\in\mathcal{C}_{u_t}\) and any nonnegative scalars \(\alpha,\beta\geq0\), we need to show that
+\(\alpha \hspace{0.2mm}d_1+\beta \hspace{0.2mm}d_2\in\mathcal{C}_{u_t}\).</p>
+
+<div class="proof">
+  <p><strong>Proof.</strong>\(\,\) Since \(d_1, d_2 \in \mathcal{C}_{u_t}\), for every coordinate \(i = 1, \ldots, n\), we have</p>
+  \[
+  u_{t,i}\hspace{0.2mm}d_{1,i} \geq 0,
+  \quad\,
+  u_{t,i}\hspace{0.2mm}d_{2,i} \geq 0.
+  \]
+  <p>Now consider the \(i\)-th coordinate of their linear combination
+    \(\alpha \hspace{0.2mm}d_1 + \beta\hspace{0.2mm} d_2\). We have</p>
+  \[
+  u_{t,i}(\alpha\hspace{0.2mm} d_{1,i} + \beta\hspace{0.2mm} d_{2,i})
+  = \alpha\, u_{t,i}\hspace{0.2mm} d_{1,i}
+  + \beta\, u_{t,i}\hspace{0.2mm} d_{2,i}
+  \geq 0,
+  \]
+  <p>where the equality follows from the distributive law, and the inequality holds because \(\alpha, \beta \geq 0\)
+    together with the coordinate-wise inequalities above. Since this holds for every \(i = 1, \ldots, n\), we obtain</p>
+  \[
+  u_t \odot (\alpha\hspace{0.2mm}d_1 + \beta\hspace{0.2mm}d_2) \geq 0.
+  \]
+  
+  <p>Therefore, </p>
+  \[
+  \alpha\hspace{0.2mm} d_1 + \beta \hspace{0.2mm}d_2 \in \mathcal{C}_{u_t},
+  \]
+  <p>which establishes that \(\mathcal{C}_{u_t}\) is a convex cone. <span style="float:right;">\(\blacksquare\)</span></p>
+
+  </div>
+  
+  <p>An important property of \(\mathcal{C}_{u_t}\) is that its constraints are completely
+    decoupled across coordinates. Specifically, for each coordinate \(i=1,\ldots,n\), we define the
+    one-dimensional set</p>
+    \[
+    \mathcal{C}_{u_{t,i}} = \left\{ d_i\in\mathbb{R} \;\middle|\; u_{t,i}\hspace{0.2mm}d_i\geq 0 \right\}.
+    \]
+    
+    <p>Depending on the sign of \(u_{t,i}\), this set is either a closed half-line or the entire real line:</p>
+    <ul style="margin-left: 2.6em;">
+      <li>If \(u_{t,i} > 0\), then \(d_i \geq 0\);</li>
+      <li>If \(u_{t,i} < 0\), then \(d_i \leq 0\);</li>
+      <li>If \(u_{t,i} = 0\), then the coordinate is unconstrained, i.e., \(d_i \in \mathbb{R}\).</li>
+    </ul>
+      
+    <p>It is obvious that each of these one-dimensional sets is a convex cone. Moreover,
+      since these cones are mutually independent across coordinates, \(\mathcal{C}_{u_t}\) admits the
+      following Cartesian product decomposition</p>
+      \[
+      \mathcal{C}_{u_t}
+      =
+      \mathcal{C}_{u_{t,1}}
+      \times
+      \mathcal{C}_{u_{t,2}}
+      \times
+      \cdots
+      \times
+      \mathcal{C}_{u_{t,n}}.
+      \]
+
+      <div class="figure">
+        <div class="figure-title" style="margin-bottom: 10px;">Coordinate-wise Cone Structure</div>
+        <svg viewBox="0 0 720 170" role="img" aria-label="Three number lines illustrating coordinate-wise convex cones">
+      
+          <!-- Coordinate conditions -->
+          <foreignObject x="65" y="5" width="110" height="28">
+            <div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center; font-size:14px;">
+              \(u_{t,i}>0\)
+            </div>
+          </foreignObject>
+          <foreignObject x="305" y="5" width="110" height="28">
+            <div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center; font-size:14px;">
+              \(u_{t,i}<0\)
+            </div>
+          </foreignObject>
+          <foreignObject x="545" y="5" width="110" height="28">
+            <div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center; font-size:14px;">
+              \(u_{t,i}=0\)
+            </div>
+          </foreignObject>
+      
+          <!-- Number lines -->
+          <g stroke="#98A2B3" stroke-width="1.5" fill="none">
+            <path d="M35 75 H205 M275 75 H445 M515 75 H685"/>
+            <path d="M120 68 V82 M360 68 V82 M600 68 V82"/>
+          </g>
+      
+          <!-- Feasible directions -->
+          <g stroke="#16845B" stroke-width="2.5" stroke-linecap="round" fill="none">
+            <path d="M120 75 H195"/>
+            <path d="M360 75 H285"/>
+            <path d="M525 75 H675"/>
+          </g>
+      
+          <!-- Arrowheads -->
+        <g fill="#16845B">
+          <path d="M205 75 L191 70 L191 80 Z"/>
+          <path d="M275 75 L289 70 L289 80 Z"/>
+          <path d="M515 75 L529 70 L529 80 Z"/>
+          <path d="M685 75 L671 70 L671 80 Z"/>
+        </g>
+      
+          <!-- Origins -->
+          <g fill="#16845B">
+            <circle cx="120" cy="75" r="3.5"/>
+            <circle cx="360" cy="75" r="3.5"/>
+            <circle cx="600" cy="75" r="3.5"/>
+          </g>
+      
+          <!-- Zero labels -->
+          <g font-family="sans-serif" font-size="12" fill="#667085">
+            <text x="120" y="99" text-anchor="middle">0</text>
+            <text x="360" y="99" text-anchor="middle">0</text>
+            <text x="600" y="99" text-anchor="middle">0</text>
+          </g>
+      
+          <!-- Feasibility conditions -->
+          <foreignObject x="65" y="110" width="110" height="25">
+            <div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center; color:#16845B; font-size:14px; font-weight:600;">
+              \(d_i\geq 0\)
+            </div>
+          </foreignObject>
+          <foreignObject x="305" y="110" width="110" height="25">
+            <div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center; color:#16845B; font-size:14px; font-weight:600;">
+              \(d_i\leq 0\)
+            </div>
+          </foreignObject>
+          <foreignObject x="545" y="110" width="110" height="25">
+            <div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center; color:#16845B; font-size:14px; font-weight:600;">
+              \(d_i\in\mathbb{R}\)
+            </div>
+          </foreignObject>
+      
+          <!-- Set descriptions -->
+          <g font-family="sans-serif" font-size="12.4" fill="#1D2939">
+            <text x="120" y="165" text-anchor="middle">nonnegative half-line</text>
+            <text x="360" y="165" text-anchor="middle">nonpositive half-line</text>
+            <text x="600" y="165" text-anchor="middle">entire real line</text>
+          </g>
+        </svg>
+      </div>
+      <p>Furthermore, each cone \(\mathcal{C}_{u_{t,i}}\) is closed, as it is either a closed half-line
+      or the entire real line. Since a finite Cartesian product of closed sets is closed, the decomposition above
+      immediately implies that \(\mathcal{C}_{u_t}\) is closed. Moreover, by construction, \(0\in\mathcal{C}_{u_t}\),
+      ensuring that the cone is nonempty. Combining these properties, we conclude that
+      \(\mathcal{C}_{u_t}\) is a <em>nonempty closed convex cone</em>.</p>
+
+  <h2>4. Euclidean Projection onto the Polyhedral Cone</h2>
+
+  <p>Given the set of admissible decay directions \(\mathcal{C}_{u_t}\), a natural question arises:
+    among all admissible directions, which one is closest to the original weight \(w_t\)?
+    This is precisely the Euclidean projection of \(w_t\) onto \(\mathcal C_{u_t}\)</p>
+    
+    \[
+    d_t^\star = \underset{d\in\mathcal{C}_{u_t}}{\arg\min}\; \frac{1}{2}\|d-w_t\|_2^2.
+    \]
+    
+    <p>Since \(\mathcal{C}_{u_t}\) is a nonempty closed convex set, the projection exists and is unique.
+    More importantly, because both the squared Euclidean norm and the constraints are separable across
+    coordinates, the problem decomposes into \(n\) independent one-dimensional problems</p>
+    
+    \[
+    d_{t,i}^\star = \underset{d_{t,i}:\, u_{t,i}\hspace{0.1mm}d_{t,i}\geq 0}{\arg\min}\; \frac{1}{2}(d_{t,i}-w_{t,i})^2.
+    \]
+    
+    <p>We can solve each problem by considering the following three cases.</p>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>Update Direction</th>
+          <th>Feasibility Constraint</th>
+          <th>Optimal Projection</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>\(u_{t,i}>0\)</td>
+          <td>\(d_{t,i}\geq 0\)</td>
+          <td>\(d_{t,i}^\star=\max(w_{t,i},0)\)</td>
+        </tr>
+        <tr>
+          <td>\(u_{t,i}<0\)</td>
+          <td>\(d_{t,i}\leq 0\)</td>
+          <td>\(d_{t,i}^\star=\min(w_{t,i},0)\)</td>
+        </tr>
+        <tr>
+          <td>\(u_{t,i}=0\)</td>
+          <td>\(d_{t,i}\in\mathbb{R}\)</td>
+          <td>\(d_{t,i}^\star=w_{t,i}\)</td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <p>Combining the three cases yields the following proposition.</p>
+
+    <div class="result">
+      <strong>Proposition: Entry-wise Cautious Weight Decay as Polyhedral Cone Projection</strong>
+      <div class="equation">
+        \[
+        
+        \operatorname{Proj}_{\mathcal{C}_{u_t}}(w_t)
+        =
+        \mathbb{I}(u_t\odot w_t\geq0)\odot w_t.
+        \]
+      </div>
+      <p>
+      The standard entry-wise cautious weight decay is exactly the Euclidean projection of the weight
+      \(w_t\) onto the polyhedral cone induced by the optimizer's update direction \(u_t\).
+      </p>
+    </div>
+
+    <h2>5. Concluding Remark</h2>
+
+    <p>
+    In this post, we have shown that standard entry-wise cautious weight decay can also be formulated
+    as a cone projection problem, demonstrating that this viewpoint is not specific to the matrix
+    geometry of Muon. More generally, it provides a principled framework for deriving cautious weight
+    decay methods: first, use the optimizer's update geometry to define a set of admissible decay
+    directions, and then project the original weight onto this set. The cone structure offers a
+    natural geometric framework for characterizing these directions and formulating the corresponding
+    projection problem. From this perspective, different optimizer update geometries may give rise to
+    different cones and, consequently, new forms of cautious weight decay. This opens up a broader
+    direction for designing cautious weight decay methods beyond the existing entry-wise and
+    spectral-aware variants.
+    </p>
+
+  <h2>References</h2>
+
+  <ol class="references">
+    <li id="ref-chen2026">
+      L. Chen, J. Li, K. Liang, B. Su, C. Xie, C. Liang, N. Lao, and Q. Liu. <em>Cautious Weight Decay.</em>
+      In International Conference on Learning Representations (ICLR), 2026.
+      <a href="https://openreview.net/pdf?id=Gwe6gbGng5" target="_blank" rel="noopener">[link]</a>
+    </li>
+
+    <li id="ref-loshchilov2019">
+      I. Loshchilov and F. Hutter. <em>Decoupled Weight Decay Regularization.</em>
+      In International Conference on Learning Representations (ICLR), 2019.
+      <a href="https://arxiv.org/abs/1711.05101" target="_blank" rel="noopener">[link]</a>
+    </li>
+
+    <li id="ref-boyd2004">
+      S. Boyd and L. Vandenberghe. <em>Convex Optimization.</em>
+      Cambridge University Press, 2004.
+      <a href="https://www.stanford.edu/~boyd/cvxbook/" target="_blank" rel="noopener">[link]</a>
+    </li>
+
+
+</article>
+</div>
+
+
+<div class="end-nav">
+  <a class="prev-link" href="flash_attention.html">Previous &larr;</a>
+  <a class="back-link" href="/">Back to Home</a>
+  <a class="next-link is-disabled">&rarr; Next</a>
+  
+</div>
+
+<footer class="site-footer">
+  <span>© 2026 archiveof.ai</span>
+  </footer>
+    
+  <button class="totop" id="totop" aria-label="Back to top">↑</button>
+  <script>
+  const t=document.getElementById('totop');
+  addEventListener('scroll',()=>t.classList.toggle('show',scrollY>600));
+  t.onclick=()=>scrollTo({top:0,behavior:'smooth'});
+  </script>  
+</body>
+</html>
